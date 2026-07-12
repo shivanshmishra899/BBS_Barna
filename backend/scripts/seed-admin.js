@@ -10,12 +10,9 @@ const supabase = createClient(
 async function seed() {
   console.log('Generating bcrypt hash for admin123...');
   const hash = await bcrypt.hash('admin123', 10);
-  console.log('Hash:', hash);
+  console.log('Hash generated:', hash);
 
-  // Create table if not exists (via raw SQL)
-  const { error: tableErr } = await supabase.rpc('create_admin_table_if_not_exists').catch(() => ({ error: null }));
-
-  // Upsert the admin user
+  // Try to upsert admin user
   const { data, error } = await supabase
     .from('admin_users')
     .upsert(
@@ -25,12 +22,9 @@ async function seed() {
     .select();
 
   if (error) {
-    console.error('Error upserting admin:', error.message);
-    console.log('\n--- MANUAL FALLBACK ---');
-    console.log('Run this SQL in Supabase SQL Editor:\n');
-    console.log(`UPDATE admin_users SET password_hash = '${hash}' WHERE email = 'admin@bbsbarna.com';`);
-    console.log('\nOR if table does not exist, run:');
-    console.log(`
+    console.error('\nError:', error.message);
+    console.log('\n=== MANUAL FIX — Run this SQL in Supabase SQL Editor ===\n');
+    console.log(`-- Step 1: Create table (if not exists)
 CREATE TABLE IF NOT EXISTS admin_users (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email         text UNIQUE NOT NULL,
@@ -38,16 +32,17 @@ CREATE TABLE IF NOT EXISTS admin_users (
   name          text DEFAULT 'Admin',
   created_at    timestamptz DEFAULT now()
 );
-ALTER TABLE admin_users ENABLE ROW LEVEL SECURITY;
-INSERT INTO admin_users (email, password_hash, name) VALUES (
-  'admin@bbsbarna.com',
-  '${hash}',
-  'Administrator'
-) ON CONFLICT (email) DO UPDATE SET password_hash = '${hash}';
-    `);
+
+-- Step 2: Insert or update admin with correct hash
+INSERT INTO admin_users (email, password_hash, name)
+VALUES ('admin@bbsbarna.com', '${hash}', 'Administrator')
+ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash;
+
+-- Step 3: Verify
+SELECT email, name FROM admin_users;`);
   } else {
-    console.log('Admin user seeded successfully!');
-    console.log('Email:', data[0].email);
+    console.log('\nAdmin user seeded successfully!');
+    console.log('Email:    admin@bbsbarna.com');
     console.log('Password: admin123');
   }
 }

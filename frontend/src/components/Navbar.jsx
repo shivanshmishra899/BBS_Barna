@@ -3,55 +3,52 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 
 export default function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled,  setScrolled]  = useState(false);
+  const [menuOpen,  setMenuOpen]  = useState(false);
   const pathname = usePathname();
-  const router = useRouter();
 
+  // Scroll detection
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 50);
-    window.addEventListener('scroll', handleScroll);
-    handleScroll();
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 50);
+    window.addEventListener('scroll', onScroll);
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close menu whenever route changes
+  // Close menu on route change
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
-  // Lock body scroll when menu is open
+  // Lock / unlock body scroll
   useEffect(() => {
     document.body.style.overflow = menuOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
   }, [menuOpen]);
 
   const navItems = [
-    { href: '/', label: 'Home' },
-    { href: '/about', label: 'About' },
-    { href: '/academics', label: 'Academics' },
-    { href: '/facilities', label: 'Facilities' },
-    { href: '/gallery', label: 'Gallery' },
-    { href: '/contact', label: 'Contact' },
+    { href: '/',           label: 'Home'      },
+    { href: '/about',      label: 'About'     },
+    { href: '/academics',  label: 'Academics' },
+    { href: '/facilities', label: 'Facilities'},
+    { href: '/gallery',    label: 'Gallery'   },
+    { href: '/contact',    label: 'Contact'   },
   ];
 
-  const isActive = (href) => href === '/' ? pathname === '/' : pathname.startsWith(href);
+  const isActive = (href) =>
+    href === '/' ? pathname === '/' : pathname.startsWith(href);
 
-  // Close menu immediately on click then navigate
-  const handleNavClick = (e, href) => {
-    e.preventDefault();
-    setMenuOpen(false);
-    // Small delay lets the menu animate closed before navigation
-    setTimeout(() => router.push(href), 50);
-  };
+  const close = () => setMenuOpen(false);
 
   return (
     <nav className={`navbar ${scrolled ? 'scrolled' : ''}`} id="main-navbar">
       <div className="container">
-        <Link href="/" className="nav-brand" onClick={(e) => handleNavClick(e, '/')}>
+
+        {/* Brand */}
+        <Link href="/" className="nav-brand" onClick={close}>
           <Image
             src="/images/banner.png"
             alt="BBS Public Inter College Logo"
@@ -66,35 +63,37 @@ export default function Navbar() {
           </div>
         </Link>
 
-        {/* Overlay backdrop when menu is open */}
+        {/* Overlay */}
         {menuOpen && (
           <div
             className="nav-overlay"
-            onClick={() => setMenuOpen(false)}
+            onClick={close}
             aria-hidden="true"
           />
         )}
 
+        {/* Links */}
         <div className={`nav-links ${menuOpen ? 'open' : ''}`}>
           {navItems.map((item) => (
-            <a
+            <Link
               key={item.href}
               href={item.href}
               className={isActive(item.href) ? 'active' : ''}
-              onClick={(e) => handleNavClick(e, item.href)}
+              onClick={close}
             >
               {item.label}
-            </a>
+            </Link>
           ))}
-          <a
+          <Link
             href="/admissions"
             className="btn btn-gold btn-sm nav-cta"
-            onClick={(e) => handleNavClick(e, '/admissions')}
+            onClick={close}
           >
             Apply Now
-          </a>
+          </Link>
         </div>
 
+        {/* Hamburger */}
         <button
           className={`nav-toggle ${menuOpen ? 'active' : ''}`}
           onClick={() => setMenuOpen((prev) => !prev)}
@@ -106,6 +105,7 @@ export default function Navbar() {
           <span></span>
           <span></span>
         </button>
+
       </div>
     </nav>
   );
