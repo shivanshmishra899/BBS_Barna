@@ -50,10 +50,10 @@ export default function Navbar() {
         {/* Brand */}
         <Link href="/" className="nav-brand" onClick={close}>
           <Image
-            src="/images/banner.png"
+            src="/images/bbs logo 2.png"
             alt="BBS Public Inter College Logo"
-            width={46}
-            height={46}
+            width={71}
+            height={71}
             style={{ objectFit: 'contain', borderRadius: '4px' }}
             priority
           />
